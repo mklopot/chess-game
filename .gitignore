@@ -1,0 +1,15 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Staging / logs / temporary files
+dist/
+_site/
+node_modules/
+*.log
+scratch_*

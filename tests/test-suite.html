@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Whisker &amp; Crown — Automated Variant &amp; AI Test Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; background: #14161f; color: #f1f5f9; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; font-weight: bold; }
+    pre { background: #1e293b; padding: 14px; border-radius: 10px; overflow-x: auto; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>Whisker &amp; Crown — Test Runner</h1>
+  <div id="summary">Running...</div>
+  <pre id="output"></pre>
+
+  <script src="../js/state-progression.js"></script>
+  <script src="../js/pieces-art.js"></script>
+  <script src="../js/mascot.js"></script>
+  <script src="../js/variants.js"></script>
+  <script src="../js/chess-engine.js"></script>
+  <script src="../js/arimaa-engine.js"></script>
+  <script src="../js/ai-engine.js"></script>
+  <script src="../js/endgame-puzzles.js"></script>
+  <script>
+    (async function runAllTests() {
+      const CC = window.ChessCritter;
+      const CE = CC.ChessEngine;
+      const AE = CC.ArimaaEngine;
+      const results = [];
+      let passed = 0;
+      let failed = 0;
+
+      function assert(cond, msg) {
+        if (cond) {
+          passed++;
+          results.push({ ok: true, msg: msg });
+        } else {
+          failed++;
+          results.push({ ok: false, msg: msg });
+        }
+      }
+
+      try {
+
+      // 1. Standard Chess starting moves & Scholar's Mate
+      {
+        const s = CE.createInitialState('classic');
+        const moves = CE.generateLegalMoves(s);
+        assert(moves.length === 20, 'Classic chess starts with 20 legal moves (got ' + moves.length + ')');
+
+        let g = s;
+        function mv(fx, fy, tx, ty) {
+          const leg = CE.generateLegalMoves(g);
+          const found = leg.find(m => m.fromX === fx && m.fromY === fy && m.toX === tx && m.toY === ty);
+          assert(!!found, `Legal move (${fx},${fy})->(${tx},${ty})`);
+          g = CE.applyMove(g, found);
+        }
+        mv(4, 6, 4, 4); // e4
+        mv(4, 1, 4, 3); // e5
+        mv(5, 7, 2, 4); // Bc4
+        mv(1, 0, 2, 2); // Nc6
+        mv(3, 7, 7, 3); // Qh5
+        mv(6, 0, 5, 2); // Nf6
+        mv(7, 3, 5, 1); // Qxf7#
+        assert(g.gameOver && g.gameOver.winner === 'w', 'Scholar mate ends with White win');
+      }
+
+      // 2. En passant & Castling
+      {
+        let s = CE.createInitialState('classic');
+        s.board.fill(null);
+        s.board[7 * 8 + 4] = { color: 'w', kind: 'K', moved: false };
+        s.board[7 * 8 + 7] = { color: 'w', kind: 'R', moved: false };
+        s.board[7 * 8 + 0] = { color: 'w', kind: 'R', moved: false };
+        s.board[0 * 8 + 4] = { color: 'b', kind: 'K', moved: false };
+        s.board[3 * 8 + 4] = { color: 'w', kind: 'P', moved: true };
+        s.board[1 * 8 + 3] = { color: 'b', kind: 'P', moved: false };
+        s.castling = { wK: true, wQ: true, bK: false, bQ: false };
+        s.turn = 'b';
+        const bMoves = CE.generateLegalMoves(s);
+        const d5 = bMoves.find(m => m.fromX === 3 && m.fromY === 1 && m.toX === 3 && m.toY === 3);
+        s = CE.applyMove(s, d5);
+        const wMoves = CE.generateLegalMoves(s);
+        const epMove = wMoves.find(m => m.ep && m.toX === 3 && m.toY === 2);
+        const castleK = wMoves.find(m => m.castle === 'K');
+        const castleQ = wMoves.find(m => m.castle === 'Q');
+        assert(!!epMove, 'En passant capture is generated');
+        assert(!!castleK && !!castleQ, 'Both kingside and queenside castling generated');
+        const sAfterEp = CE.applyMove(s, epMove);
+        assert(sAfterEp.board[3 * 8 + 3] === null && sAfterEp.board[2 * 8 + 3].kind === 'P', 'En passant removes captured pawn');
+      }
+
+      // 3. Peasant's Revolt
+      {
+        const s = CE.createInitialState('peasants');
+        let wp = 0, bn = 0, bp = 0;
+        for (const p of s.board) {
+          if (!p) continue;
+          if (p.color === 'w' && p.kind === 'P') wp++;
+          if (p.color === 'b' && p.kind === 'N') bn++;
+          if (p.color === 'b' && p.kind === 'P') bp++;
+        }
+        assert(wp === 8 && bn === 4 && bp === 1, "Peasant's Revolt setup: 8 White pawns, 4 Black knights, 1 Black pawn");
+        const mvs = CE.generateLegalMoves(s);
+        assert(mvs.length === 18, "Peasant's Revolt White starts with 18 moves (16 pawn + 2 king, got " + mvs.length + ")");
+      }
+
+      // 4. Capablanca Chess (10x8)
+      {
+        const s = CE.createInitialState('capablanca');
+        assert(s.cols === 10 && s.rows === 8, 'Capablanca board is 10x8');
+        assert(CE.getPiece(s, 2, 7).kind === 'A' && CE.getPiece(s, 7, 7).kind === 'C', 'Archbishop at c1 and Chancellor at h1');
+        // Clear path for Capablanca 3-step castling
+        s.board[7 * 10 + 6] = null; s.board[7 * 10 + 7] = null; s.board[7 * 10 + 8] = null;
+        const mvs = CE.generateLegalMoves(s);
+        const capCastle = mvs.find(m => m.castle === 'K' && m.toX === 8);
+        assert(!!capCastle, 'Capablanca King castles 3 squares f1->i1');
+      }
+
+      // 5. Fairy Menagerie (Amazon, Nightrider, Grasshopper, Berolina)
+      {
+        let s = CE.createInitialState('fairy_menagerie');
+        const mvs = CE.generateLegalMoves(s);
+        const ghHops = mvs.filter(m => CE.getPiece(s, m.fromX, m.fromY).kind === 'G');
+        assert(ghHops.length > 0, 'Grasshopper can hop over Berolina pawns on move 1');
+        const nrMoves = mvs.filter(m => CE.getPiece(s, m.fromX, m.fromY).kind === 'Y');
+        assert(nrMoves.length > 0, 'Nightrider generates knight-ray moves on move 1');
+
+        // Verify Berolina diagonal movement and straight capture
+        s.board.fill(null);
+        s.board[7 * 8 + 4] = { color: 'w', kind: 'K', moved: false };
+        s.board[0 * 8 + 4] = { color: 'b', kind: 'K', moved: false };
+        s.board[6 * 8 + 3] = { color: 'w', kind: 'O', moved: false };
+        s.board[5 * 8 + 3] = { color: 'b', kind: 'O', moved: true }; // directly ahead -> capturable!
+        const bLegal = CE.generateLegalMoves(s);
+        const berCap = bLegal.find(m => m.fromX === 3 && m.fromY === 6 && m.toX === 3 && m.toY === 5 && m.capture);
+        const berDiag = bLegal.find(m => m.fromX === 3 && m.fromY === 6 && m.toX === 1 && m.toY === 4);
+        assert(!!berCap, 'Berolina pawn captures straight forward');
+        assert(!!berDiag, 'Berolina pawn double-steps diagonally from start rank');
+      }
+
+      // 6. Tamerlane Chess (11x10 + Citadels, Giraffe, Picket, Stalemate=Win, Citadel=Draw)
+      {
+        let s = CE.createInitialState('tamerlane');
+        assert(s.cols === 11 && s.rows === 10 && s.board.length === 112, 'Tamerlane 11x10 + 2 citadels initialized');
+        assert(CE.getPiece(s, 5, 8).kind === 'K' && CE.getPiece(s, 3, 8).kind === 'Z', 'White King at f2 and Giraffe at d2');
+        assert(CE.getPiece(s, 0, 7).promoKind === 'P' && CE.getPiece(s, 10, 7).promoKind === 'R', 'Pawn of Pawns on a3, Pawn of Rooks on k3');
+
+        // Giraffe exact rule test: 1 diag + >=3 ortho
+        s.board.fill(null);
+        s.board[9 * 11 + 5] = { color: 'w', kind: 'K', moved: true };
+        s.board[0 * 11 + 5] = { color: 'b', kind: 'K', moved: true };
+        s.board[5 * 11 + 5] = { color: 'w', kind: 'Z', moved: true };
+        const zMoves = CE.generateLegalMoves(s).filter(m => m.fromX === 5 && m.fromY === 5);
+        assert(zMoves.some(m => m.toX === 6 && m.toY === 1), 'Giraffe reaches (6,1) via 1 diag + 3 ortho');
+        assert(!zMoves.some(m => m.toX === 6 && m.toY === 2), 'Giraffe cannot stop at distance 2 ortho');
+
+        // Citadel draw test: White King on a9 (0,1) steps left into Black Citadel (-1, 1)
+        s.board.fill(null);
+        s.board[1 * 11 + 0] = { color: 'w', kind: 'K', moved: true };
+        s.board[0 * 11 + 9] = { color: 'b', kind: 'K', moved: true };
+        const citMove = CE.generateLegalMoves(s).find(m => m.citadelDraw && m.toX === -1 && m.toY === 1);
+        assert(!!citMove, 'White King on a9 can enter opponent Citadel (-1,1)');
+        const afterCit = CE.applyMove(s, citMove);
+        assert(afterCit.gameOver && afterCit.gameOver.winner === 'draw', 'Entering opponent Citadel results in immediate Draw');
+
+        // Tamerlane Stalemate = Win test
+        s.board.fill(null);
+        s.board[0 * 11 + 0] = { color: 'b', kind: 'K', moved: true }; // a10
+        s.board[2 * 11 + 1] = { color: 'w', kind: 'R', moved: true }; // b8 controls file b
+        s.board[1 * 11 + 2] = { color: 'w', kind: 'R', moved: true }; // c9 controls rank 9
+        s.board[9 * 11 + 5] = { color: 'w', kind: 'K', moved: true };
+        s.turn = 'w';
+        const stalematingMove = CE.generateLegalMoves(s).find(m => m.fromX === 2 && m.fromY === 1 && m.toX === 3 && m.toY === 1);
+        // Wait: b8 Rook already controls (1,0) & (1,1), c9 Rook already controls (0,1)! Black K at (0,0) is stalemated if White moves wKing (5,9)->(4,9)!
+        const wKMove = CE.generateLegalMoves(s).find(m => m.fromX === 5 && m.fromY === 9 && m.toX === 4 && m.toY === 9);
+        assert(!!wKMove, 'Tamerlane stalemate setup move legal');
+        const afterStale = CE.applyMove(s, wKMove);
+        assert(afterStale.gameOver && afterStale.gameOver.winner === 'w', 'Tamerlane: Stalemating opponent wins the game!');
+
+        // Tamerlane Pawn of Pawns stage 1 fork jump
+        s.board.fill(null);
+        s.board[0 * 11 + 5] = { color: 'b', kind: 'K', moved: true };
+        s.board[9 * 11 + 5] = { color: 'w', kind: 'K', moved: true };
+        s.board[0 * 11 + 0] = { color: 'w', kind: 'P', moved: true, promoKind: 'P', stage: 1 };
+        s.board[4 * 11 + 3] = { color: 'b', kind: 'N', moved: true };
+        s.board[4 * 11 + 5] = { color: 'b', kind: 'N', moved: true };
+        s.turn = 'w';
+        const forkJump = CE.generateLegalMoves(s).find(m => m.pawnOfPawnsJump && m.toX === 4 && m.toY === 5);
+        assert(!!forkJump, 'Tamerlane: Stuck Pawn of Pawns (stage 1) can jump to fork 2 enemy pieces');
+      }
+
+      // 7. King of the Hill
+      {
+        let s = CE.createInitialState('koth');
+        s.board.fill(null);
+        s.board[4 * 8 + 2] = { color: 'w', kind: 'K', moved: true };
+        s.board[0 * 8 + 0] = { color: 'b', kind: 'K', moved: true };
+        const m = CE.generateLegalMoves(s).find(x => x.toX === 3 && x.toY === 4);
+        const after = CE.applyMove(s, m);
+        assert(after.gameOver && after.gameOver.winner === 'w', 'KOTH: Moving King to d4 wins immediately');
+      }
+
+      // 8. Atomic Chess
+      {
+        let s = CE.createInitialState('atomic');
+        s.board.fill(null);
+        s.board[4 * 8 + 4] = { color: 'w', kind: 'K', moved: true };
+        s.board[3 * 8 + 4] = { color: 'b', kind: 'K', moved: true }; // Adjacent Kings allowed!
+        s.board[3 * 8 + 3] = { color: 'b', kind: 'R', moved: true }; // Adjacent to Black King
+        s.board[5 * 8 + 1] = { color: 'w', kind: 'B', moved: true }; // Can capture bRook at (3,3) -> explodes bKing!
+        const moves = CE.generateLegalMoves(s);
+        assert(moves.some(m => m.fromX === 4 && m.fromY === 4 && !m.capture), 'Atomic: Adjacent Kings do not check each other');
+        const boom = moves.find(m => m.fromX === 1 && m.fromY === 5 && m.toX === 3 && m.toY === 3);
+        // Wait: wait why did boom check (1,5)? Because (3,3) is diagonal from (1,5)! Wait: (3,3) explosion reaches (4,4)? |4-3|=1, |4-3|=1 -> wait (4,4) IS adjacent to (3,3)!! So capturing (3,3) would explode BOTH Kings -> ILLEGAL!
+        assert(!boom, 'Atomic: Cannot make capture that explodes own King at (4,4)');
+        // Move White King to safe square (5,5) and check explosion win on (3,3)
+        s.board[4 * 8 + 4] = null;
+        s.board[5 * 8 + 5] = { color: 'w', kind: 'K', moved: true };
+        const boomSafe = CE.generateLegalMoves(s).find(m => m.fromX === 1 && m.fromY === 5 && m.toX === 3 && m.toY === 3);
+        assert(!!boomSafe, 'Atomic: Capture exploding enemy King without harming own King is legal');
+        const afterBoom = CE.applyMove(s, boomSafe);
+        assert(afterBoom.gameOver && afterBoom.gameOver.winner === 'w', 'Atomic: Exploding enemy King immediately wins');
+        assert(afterBoom.lastMove && afterBoom.lastMove.exploded === true, 'Atomic: Captures always flag lastMove.exploded === true');
+      }
+
+      // 9. Chess960 Generator
+      {
+        let validAll = true;
+        for (let i = 0; i < 40; i++) {
+          const rank = CC.generateChess960Rank();
+          const b1 = rank.indexOf('B');
+          const b2 = rank.lastIndexOf('B');
+          const r1 = rank.indexOf('R');
+          const r2 = rank.lastIndexOf('R');
+          const k = rank.indexOf('K');
+          if ((b1 % 2) === (b2 % 2) || !(r1 < k && k < r2)) validAll = false;
+        }
+        assert(validAll, 'Chess960 generator produces valid bishop colors and K between Rooks (40/40)');
+
+        // Chess960 overlapping castling test: K on g1 (6,7), R on h1 (7,7), f1 empty -> K stays on g1 (6,7), R moves to f1 (5,7)
+        let s960 = CE.createInitialState('chess960', { chess960Back: ['R', 'N', 'B', 'Q', 'B', 'N', 'K', 'R'] });
+        s960.board[7 * 8 + 5] = null; // Clear f1 so Rh1 can jump to f1
+        const castle960 = CE.generateLegalMoves(s960).find(m => m.castle === 'K' && m.rookFromX === 7 && m.toX === 6);
+        assert(!!castle960, 'Chess960 overlapping castling generated (Kg1 + Rh1 -> Kg1 + Rf1)');
+        if (castle960) {
+          const after960 = CE.applyMove(s960, castle960);
+          assert(CE.getPiece(after960, 6, 7).kind === 'K' && CE.getPiece(after960, 5, 7).kind === 'R' && !CE.getPiece(after960, 7, 7), 'Chess960 overlapping castling places K & R accurately');
+        }
+      }
+
+      // 10. Arimaa rules: freeze, push, trap capture, rabbit no-backwards, goal win, AI turns
+      {
+        let s = AE.createInitialState();
+        s.board.fill(null);
+        s.turn = 'w';
+        s.stepsLeft = 4;
+        s.board[4 * 8 + 3] = { color: 'w', kind: 'A_E' }; // d4 Gold Elephant
+        s.board[3 * 8 + 3] = { color: 'b', kind: 'A_D' }; // d5 Silver Dog (frozen by Elephant!)
+        s.board[2 * 8 + 2] = null; // c6 trap
+        // Wait: Silver Dog at (3,3) is frozen by Gold Elephant at (3,4)
+        assert(AE.isFrozen(s.board, 3, 3) === true, 'Arimaa: Elephant freezes adjacent unguarded Dog');
+        s.board[3 * 8 + 4] = { color: 'b', kind: 'A_R' }; // e5 Silver Rabbit unfreezes Dog
+        assert(AE.isFrozen(s.board, 3, 3) === false, 'Arimaa: Adjacent friendly piece unfreezes Dog');
+
+        // Push Silver Dog from (3,3) onto trap (2,2)? First test push to (2,3) then push/trap at (2,2)
+        s.board[3 * 8 + 4] = null;
+        s.board[2 * 8 + 3] = { color: 'b', kind: 'A_D' }; // d6 Silver Dog next to trap c6 (2,2)
+        s.board[3 * 8 + 3] = { color: 'w', kind: 'A_E' }; // d5 Gold Elephant
+        s.turnStartBoard = s.board.slice();
+        s.turnStartHash = AE.boardSignature(s.board);
+        const eMoves = AE.getPieceMoves(s, 3, 3);
+        const pushIntoTrap = eMoves.find(m => m.type === 'push' && m.enemyX === 3 && m.enemyY === 2 && m.toX === 2 && m.toY === 2);
+        assert(!!pushIntoTrap, 'Arimaa: Elephant can push adjacent Dog onto trap c6');
+        const afterPush = AE.applyStepAction(s, pushIntoTrap);
+        assert(afterPush.capturedByW.length === 1 && afterPush.board[2 * 8 + 2] === null, 'Arimaa: Unsupported pushed Dog immediately falls into trap c6!');
+
+        // Rabbit backward prevention & goal win
+        s.board.fill(null);
+        s.board[1 * 8 + 0] = { color: 'w', kind: 'A_R' }; // a7 Gold Rabbit
+        s.board[6 * 8 + 7] = { color: 'b', kind: 'A_R' }; // h2 Silver Rabbit
+        s.stepsLeft = 4;
+        s.stepStack = [];
+        s.turnStartBoard = s.board.slice();
+        s.turnStartHash = AE.boardSignature(s.board);
+        const rMoves = AE.getPieceMoves(s, 0, 1);
+        assert(!rMoves.some(m => m.toY === 2), 'Arimaa: Gold Rabbit cannot step backward');
+        const goalStep = rMoves.find(m => m.toX === 0 && m.toY === 0);
+        assert(!!goalStep, 'Arimaa: Gold Rabbit can step onto goal rank 8');
+        const afterGoal = AE.endTurn(AE.applyStepAction(s, goalStep));
+        assert(afterGoal.gameOver && afterGoal.gameOver.winner === 'w', 'Arimaa: Ending turn with Rabbit on goal rank wins!');
+      }
+
+      // 11. Progression & Tier Evolution + AI async smoke test across variants
+      {
+        const prog = CC.loadProgress();
+        Object.assign(prog, { wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0, rating: 800, adaptiveTier: 1, highestTier: 1, masteredVariants: {}, difficultyMode: 'auto' });
+        for (let i = 0; i < 12; i++) {
+          CC.recordGameOutcome(prog, 'win', 'classic');
+        }
+        assert(prog.adaptiveTier === 6, '12 wins evolves Pippin to Tier 6 (got Tier ' + prog.adaptiveTier + ')');
+        assert(CC.renderMascotSvg(1, 'idle') !== CC.renderMascotSvg(6, 'idle'), 'Tier 1 and Tier 6 mascot SVGs differ visually');
+
+        // Run AI move generation on variants at Tier 3 & Tier 5
+        const t3 = CC.getTierConfig(3);
+        const variantsToTest = ['classic', 'peasants', 'capablanca', 'fairy_menagerie', 'tamerlane', 'koth', 'atomic', 'chess960'];
+        for (const vid of variantsToTest) {
+          const st = CC.ChessEngine.createInitialState(vid);
+          const aiRes = await CC.AIEngine.chooseChessMoveAsync(st, t3, () => false);
+          assert(aiRes && aiRes.move, 'AI generates valid move for variant: ' + vid);
+        }
+        const arimaaSt = CC.ArimaaEngine.createInitialState();
+        const arimaaAi = await CC.AIEngine.chooseArimaaTurnAsync(arimaaSt, t3, () => false);
+        assert(arimaaAi && arimaaAi.actions && arimaaAi.actions.length >= 1, 'AI generates valid multi-step Arimaa turn');
+
+        // Verify Tier 5 runs deeper than Tier 1
+        const t1 = CC.getTierConfig(1);
+        const t5 = CC.getTierConfig(5);
+        const classicSt = CE.createInitialState('classic');
+        const r1 = await CC.AIEngine.chooseChessMoveAsync(classicSt, t1, () => false);
+        const r5 = await CC.AIEngine.chooseChessMoveAsync(classicSt, t5, () => false);
+        assert(r1.depthReached === 1 && r5.depthReached >= 4, `AI scales search depth from Tier 1 (d=${r1.depthReached}) to Tier 5 (d=${r5.depthReached})`);
+
+        // Tactical puzzle 1: Tier 5 defends 1.e4 e5 2.Qh5 cleanly (must NOT hang e5/Rook with g5?? or hang Bishop Ba3??)
+        let qh5State = CE.createInitialState('classic');
+        qh5State = CE.applyMove(qh5State, CE.generateLegalMoves(qh5State).find(m => m.fromX === 4 && m.fromY === 6 && m.toX === 4 && m.toY === 4));
+        qh5State = CE.applyMove(qh5State, CE.generateLegalMoves(qh5State).find(m => m.fromX === 4 && m.fromY === 1 && m.toX === 4 && m.toY === 3));
+        qh5State = CE.applyMove(qh5State, CE.generateLegalMoves(qh5State).find(m => m.fromX === 3 && m.fromY === 7 && m.toX === 7 && m.toY === 3));
+        const qh5Ans = await CC.AIEngine.chooseChessMoveAsync(qh5State, t5, () => false);
+        const qh5San = CE.squareName(qh5State, qh5Ans.move.fromX, qh5Ans.move.fromY) + '->' + CE.squareName(qh5State, qh5Ans.move.toX, qh5Ans.move.toY);
+        assert(qh5San === 'b8->c6' || qh5San === 'd8->e7' || qh5San === 'd8->f6' || qh5San === 'd7->d6', `Tier 5 defends 1.e4 e5 2.Qh5 cleanly (played ${qh5San})`);
+
+        // Tactical puzzle 2: Tier 5 captures a hanging enemy Queen instead of ignoring it
+        let hangQ = CE.createInitialState('classic');
+        hangQ.board.fill(null);
+        hangQ.board[7 * 8 + 4] = { color: 'w', kind: 'K', moved: true };
+        hangQ.board[0 * 8 + 4] = { color: 'b', kind: 'K', moved: true };
+        hangQ.board[7 * 8 + 0] = { color: 'w', kind: 'R', moved: true };
+        hangQ.board[4 * 8 + 3] = { color: 'w', kind: 'Q', moved: true }; // White Queen on d4 hanging to Black Rook on d8!
+        hangQ.board[0 * 8 + 3] = { color: 'b', kind: 'R', moved: true };
+        hangQ.turn = 'b';
+        const hangAns = await CC.AIEngine.chooseChessMoveAsync(hangQ, t5, () => false);
+        assert(hangAns.move.fromX === 3 && hangAns.move.fromY === 0 && hangAns.move.toX === 3 && hangAns.move.toY === 4, 'Tier 5 immediately captures hanging Queen Rd8xd4');
+
+        // Tactical puzzle 3: Tier 5 spots unique forced Mate-in-2 (White: Kf5, Rc1 vs Black: Kh8 -> 1.Kg6! Kg8 2.Rc8#)
+        let mate2 = CE.createInitialState('classic');
+        mate2.board.fill(null);
+        mate2.board[3 * 8 + 5] = { color: 'w', kind: 'K', moved: true }; // f5
+        mate2.board[7 * 8 + 2] = { color: 'w', kind: 'R', moved: true }; // c1
+        mate2.board[0 * 8 + 7] = { color: 'b', kind: 'K', moved: true }; // h8
+        mate2.turn = 'w';
+        const mateAns = await CC.AIEngine.chooseChessMoveAsync(mate2, t5, () => false);
+        assert(mateAns.score > 800000 && mateAns.move.fromX === 5 && mateAns.move.fromY === 3 && mateAns.move.toX === 6 && mateAns.move.toY === 2, `Tier 5 finds forced Mate-in-2 (1.Kg6! score=${mateAns.score})`);
+
+        // Verify Pippin animated SVG parts & non-repeating move quips
+        const svg1 = CC.renderMascotSvg(1, 'idle');
+        assert(svg1.includes('pippin-tail') && svg1.includes('pippin-head') && svg1.includes('pippin-ear-l') && svg1.includes('pippin-eyes-blink'), 'Pippin SVG includes animated tail, head, ear, and blink groups');
+        let noConsecDupes = true;
+        let seenQuips = new Set();
+        let prevQ = '';
+        for (let k = 0; k < 14; k++) {
+          const q = CC.getQuip('player_move', { tier: 2, pieceKind: 'P' });
+          if (q === prevQ) noConsecDupes = false;
+          seenQuips.add(q);
+          prevQ = q;
+        }
+        assert(noConsecDupes && seenQuips.size >= 6, `Player move quips vary without back-to-back repeats (${seenQuips.size} unique in 14)`);
+
+        // Verify 5-Level Endgame Progression (Linear -> Queen -> Rook -> Two Bishops -> Bishop & Knight), 1 Guided + 3 Solo, and 50-move limit
+        const expectedOrder = ['linear_mate', 'queen_mate', 'rook_mate', 'two_bishops_mate', 'bishop_knight_mate'];
+        assert(Array.isArray(CC.ENDGAME_CATEGORIES) && CC.ENDGAME_CATEGORIES.length === 5, 'Endgame Practice defines all 5 mastery levels');
+        assert(CC.ENDGAME_CATEGORIES.map(c => c.id).join(',') === expectedOrder.join(','), 'Levels follow Linear -> Queen -> Rook -> Two Bishops -> Bishop & Knight');
+        expectedOrder.forEach((id, idx) => {
+          const cat = CC.getEndgameCategory(id);
+          assert(cat && cat.drills.length === 4, `Level ${id} has 4 stages (1 Guided + 3 Solo)`);
+          assert(cat.drills[0].showNextMove === true && !cat.drills[1].showNextMove && !cat.drills[2].showNextMove && !cat.drills[3].showNextMove,
+            `Level ${id} has Stage 1 Guided (showNextMove=true) and 3 Solo stages (showNextMove=false)`);
+        });
+
+        let totalDrillsChecked = 0;
+        let badDrills = [];
+        let allHashOk = true;
+        let allHintsPresent = true;
+        CC.ENDGAME_CATEGORIES.forEach(cat => {
+          let prevLvl = 0;
+          cat.drills.forEach(d => {
+            totalDrillsChecked++;
+            const st = CC.createEndgameState(d);
+            const leg = CE.generateLegalMoves(st);
+            const oppInCheck = CE.isInCheck(st, st.turn === 'w' ? 'b' : 'w');
+            const selfInCheck = CE.isInCheck(st, st.turn);
+            if (leg.length === 0 || st.gameOver || oppInCheck || selfInCheck) {
+              badDrills.push(`${d.id}(leg=${leg.length},oppChk=${oppInCheck},selfChk=${selfInCheck})`);
+            }
+            const beforeKey = CE.posKey(st);
+            CE.recomputeHash(st);
+            if (CE.posKey(st) !== beforeKey) {
+              allHashOk = false;
+            }
+            if (!d.hint || typeof d.hint !== 'string' || d.hint.trim().length < 10) {
+              allHintsPresent = false;
+            }
+            assert(d.level > prevLvl, `Stage ${d.id} increases progression step (${d.level} > ${prevLvl})`);
+            prevLvl = d.level;
+          });
+        });
+        assert(badDrills.length === 0 && totalDrillsChecked === 20, `All 20 endgame stages are legal and clean (${badDrills.join(', ')})`);
+        assert(allHashOk, 'All endgame states compute exact Zobrist hashes');
+        assert(allHintsPresent, 'All endgame stages provide Coach Tip guidance');
+
+        // Verify 50-move limit enforcement (halfmove >= 100 triggers draw)
+        let st50 = CC.createEndgameState(CC.getEndgameDrill('queen_mate', 'queen_1_guided'));
+        st50.halfmove = 99;
+        const oneMv = CE.generateLegalMoves(st50).find(m => !m.capture);
+        st50 = CE.applyMove(st50, oneMv);
+        assert(st50.gameOver && st50.gameOver.winner === 'draw' && /50-move/i.test(st50.gameOver.reason), '50-move limit (100 halfmoves) enforces draw cleanly');
+
+        // Verify K+B+N vs K evaluation steers target King toward matching dark corner (h8) vs wrong light corner (a8)
+        const kbnRight = CC.createEndgameState({ white: ['Kf6', 'Be5', 'Nd5'], black: ['Kh8'], turn: 'w' });
+        const kbnWrong = CC.createEndgameState({ white: ['Kf6', 'Be5', 'Nd5'], black: ['Ka8'], turn: 'w' });
+        const evalRight = CC.AIEngine.evaluateChessState(kbnRight, 'w');
+        const evalWrong = CC.AIEngine.evaluateChessState(kbnWrong, 'w');
+        assert(evalRight > evalWrong, `K+B+N eval rewards matching corner Kh8 (${evalRight}) > wrong corner Ka8 (${evalWrong})`);
+
+        // Verify Tier 5 Linear Mate Level 1 finds checkmate forcing move cleanly
+        const lm1 = CC.createEndgameState(CC.getEndgameDrill('linear_mate', 'linear_1_guided'));
+        const lmMv = await CC.AIEngine.chooseChessMoveAsync(lm1, t5, () => false);
+        assert(lmMv && lmMv.score > 1000, `AI finds strong move in Linear Mate Stage 1 (score=${lmMv && lmMv.score})`);
+      }
+      } catch (err) {
+        failed++;
+        results.push({ ok: false, msg: 'Uncaught error: ' + (err && err.stack ? err.stack : err) });
+      }
+
+      document.getElementById('summary').innerHTML =
+        `<strong class="${failed === 0 ? 'pass' : 'fail'}">Tests Completed: ${passed} passed, ${failed} failed</strong>`;
+      document.getElementById('output').innerHTML = results.map(r =>
+        `<span class="${r.ok ? 'pass' : 'fail'}">[${r.ok ? 'PASS' : 'FAIL'}] ${r.msg}</span>`
+      ).join('\n');
+      window.__TEST_DONE__ = { passed, failed };
+    })();
+  </script>
+</body>
+</html>

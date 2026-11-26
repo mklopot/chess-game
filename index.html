@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Whisker &amp; Crown — Chess Variants vs. Pippin Paws</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-tier="1">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" id="brandBadge" aria-hidden="true">🐾</div>
+      <div class="brand-text">
+        <h1>Whisker &amp; Crown</h1>
+        <p class="subtitle">Chess &amp; Fairy Variants vs. Pippin Paws</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="control-group" for="variantSelect">
+        <span class="control-label">Variant</span>
+        <select id="variantSelect" class="select-input" aria-label="Select chess variant"></select>
+      </label>
+
+      <label class="control-group" for="sideSelect">
+        <span class="control-label">Play As</span>
+        <select id="sideSelect" class="select-input" aria-label="Choose your color">
+          <option value="white">White / Gold</option>
+          <option value="black">Black / Silver</option>
+          <option value="alternate">Alternate</option>
+        </select>
+      </label>
+
+      <button id="btnProgression" class="btn btn-pill" type="button" title="View Skill Progression &amp; Difficulty Tiers">
+        <span id="headerRankIcon">🌱</span>
+        <span id="headerRankText">Tier 1 • 800</span>
+      </button>
+
+      <button id="btnEndgameMode" class="btn btn-pill" type="button" title="Switch between Free Play Variants and Endgame Practice Drills">
+        <span>🎓</span>
+        <span id="endgameModeBtnText">Endgame Practice</span>
+      </button>
+
+      <button id="btnSound" class="btn btn-icon" type="button" title="Toggle Sound Effects" aria-label="Toggle sound effects">🔊</button>
+      <button id="btnHelp" class="btn btn-icon" type="button" title="Variant Rules &amp; Controls" aria-label="Open guide">❓</button>
+    </div>
+  </header>
+
+  <section class="variant-ribbon" id="variantRibbon" aria-label="Quick variant switcher"></section>
+
+  <main class="arena">
+    <!-- Left Column: Mascot & Match Controls -->
+    <aside class="sidebar-left">
+      <section class="card mascot-card" aria-label="Opponent Pippin Paws">
+        <div class="mascot-header">
+          <div class="mascot-identity">
+            <span class="tier-pill" id="tierBadge">Tier 1 / 6</span>
+            <h2 id="mascotName">Pippin Paws</h2>
+            <p class="mascot-title" id="mascotTitle">Pippin the Nap-Taker</p>
+          </div>
+          <div class="ai-spec-pill" id="aiSpecBadge" title="Current AI Search Strength">Depth 1</div>
+        </div>
+
+        <div class="mascot-stage" id="mascotStage">
+          <div class="mascot-aura" aria-hidden="true"></div>
+          <button id="mascotPortraitBtn" class="mascot-portrait-btn" type="button" title="Boop Pippin's nose!">
+            <div id="mascotPortrait" class="mascot-portrait"></div>
+          </button>
+          <div class="mascot-mood-tag" id="mascotMoodTag">Cozy &amp; Sassy</div>
+        </div>
+
+        <div class="difficulty-meter" aria-label="Visual difficulty gauge">
+          <div class="meter-row">
+            <span class="meter-label">Critter Brainpower</span>
+            <div class="paw-gauge" id="pawGauge" aria-hidden="true"></div>
+          </div>
+          <div class="xp-track" title="Win games to level up Pippin's skill and appearance">
+            <div class="xp-fill" id="xpFill" style="width: 10%"></div>
+          </div>
+          <div class="meter-subrow">
+            <span id="playerStatsSummary">0W • 0L • 0D</span>
+            <span id="nextTierHint">1 win to Tier 2</span>
+          </div>
+        </div>
+
+        <div class="speech-bubble" id="speechBubble" role="status" aria-live="polite">
+          <p id="speechText">Yaaawn! Ready for a friendly match? Don't worry, I only nibble on hanging pawns!</p>
+        </div>
+      </section>
+
+      <section class="card controls-card" aria-label="Game controls">
+        <div class="controls-grid">
+          <button id="btnNewGame" class="btn btn-primary" type="button">✨ New Game</button>
+          <button id="btnUndo" class="btn btn-secondary" type="button">↩ Undo</button>
+          <button id="btnFlip" class="btn btn-secondary" type="button">🔄 Flip</button>
+          <button id="btnHints" class="btn btn-secondary active" type="button">💡 Hints: On</button>
+        </div>
+
+        <div class="captured-panel" id="capturedPanel">
+          <div class="captured-row">
+            <span class="captured-label">Pippin's Stash</span>
+            <div class="captured-pieces" id="capturedByAi"></div>
+            <span class="adv-badge" id="aiAdvBadge"></span>
+          </div>
+          <div class="captured-row">
+            <span class="captured-label">Your Captures</span>
+            <div class="captured-pieces" id="capturedByPlayer"></div>
+            <span class="adv-badge" id="playerAdvBadge"></span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Stage: Active Board -->
+    <section class="board-stage" aria-label="Game board">
+      <div class="stage-header card">
+        <div class="stage-variant-info">
+          <h2 id="activeVariantName">Standard Chess</h2>
+          <span class="board-size-badge" id="boardSizeBadge">8×8</span>
+        </div>
+        <div class="turn-status" id="turnStatus">
+          <span class="turn-dot" id="turnDot"></span>
+          <span id="turnStatusText">Your Turn (White)</span>
+        </div>
+      </div>
+
+      <!-- Arimaa Step Bar (shown only in Arimaa) -->
+      <div class="arimaa-bar card hidden" id="arimaaBar">
+        <div class="arimaa-steps-info">
+          <span class="arimaa-label">Turn Steps</span>
+          <div class="step-pips" id="arimaaStepPips"></div>
+          <span id="arimaaStepText" class="arimaa-step-text">4 left</span>
+        </div>
+        <div class="arimaa-hint-text" id="arimaaHintText">
+          Click a piece to step, click an amber enemy to PUSH, or move &amp; click a violet enemy to PULL!
+        </div>
+        <div class="arimaa-actions">
+          <button id="btnArimaaSwap" class="btn btn-small btn-secondary" type="button" title="Swap starting piece positions before your first move">🔀 Swap Setup</button>
+          <button id="btnArimaaUndoStep" class="btn btn-small btn-secondary" type="button">↩ Step</button>
+          <button id="btnArimaaEndTurn" class="btn btn-small btn-primary" type="button" disabled>✓ End Turn</button>
+        </div>
+      </div>
+
+      <!-- Endgame Practice Panel (shown only in Endgame Practice mode) -->
+      <div class="endgame-bar card hidden" id="endgameBar">
+        <div class="endgame-top-row">
+          <div class="endgame-meta">
+            <span class="endgame-level-badge" id="endgameLevelBadge">Level 1 • Easy</span>
+            <strong class="endgame-title" id="endgameDrillTitle">Corner Box Finish</strong>
+          </div>
+          <div class="endgame-goal-row">
+            <span class="mini-chip endgame-goal-chip" id="endgameGoalChip">Goal: Checkmate</span>
+            <span class="mini-chip endgame-moves-chip" id="endgameMovesChip">Moves: 0 (Par ≤ 4)</span>
+          </div>
+        </div>
+        <div class="endgame-levels-strip" id="endgameLevelsStrip" aria-label="Drill levels in category"></div>
+        <div class="endgame-hint-box hidden" id="endgameHintBox">
+          <div class="endgame-hint-text" id="endgameHintText"></div>
+          <div class="endgame-coach-note hidden" id="endgameCoachNote"></div>
+        </div>
+        <div class="endgame-actions">
+          <button id="btnEndgameHint" class="btn btn-small btn-secondary" type="button">💬 Coach Tip</button>
+          <button id="btnEndgameSuggestMove" class="btn btn-small btn-secondary" type="button" title="Highlight a recommended move on the board">🧭 Suggest Move</button>
+          <button id="btnEndgameRestart" class="btn btn-small btn-secondary" type="button">↺ Restart</button>
+          <button id="btnEndgameNext" class="btn btn-small btn-primary" type="button">Next Level ➡</button>
+        </div>
+      </div>
+
+      <!-- Variant Special Notice Bar (Check, King of Hill, Tamerlane Citadel, etc.) -->
+      <div class="special-alert hidden" id="specialAlert" role="alert"></div>
+
+      <div class="board-frame card" id="boardFrame">
+        <div id="boardMount" class="board-mount"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Piece Guide & Move Log -->
+    <aside class="sidebar-right">
+      <section class="card guide-card" aria-label="Variant rules and piece guide">
+        <div class="card-header-row">
+          <h3>Variant Rules &amp; Pieces</h3>
+          <span class="mini-chip" id="variantTagChip">Classic</span>
+        </div>
+        <p class="variant-summary" id="variantSummary"></p>
+        <ul class="variant-rules-list" id="variantRulesList"></ul>
+
+        <div class="piece-inspector">
+          <div class="piece-guide-pills" id="pieceGuidePills"></div>
+          <div class="piece-preview-box" id="piecePreviewBox">
+            <div id="pieceMiniGrid" class="piece-mini-grid" aria-label="Piece movement diagram"></div>
+            <div class="piece-preview-meta">
+              <h4 id="piecePreviewTitle">Select a piece</h4>
+              <p id="piecePreviewDesc">Click any piece icon above (or click a piece on the board) to see how it moves and captures.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card history-card" aria-label="Move history">
+        <div class="card-header-row">
+          <h3>Move Log</h3>
+          <span class="mini-chip" id="moveCountChip">0 moves</span>
+        </div>
+        <div class="move-history-list" id="moveHistoryList">
+          <div class="empty-history">Make the first move!</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Promotion Modal -->
+  <div class="modal-backdrop hidden" id="promotionModal" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+    <div class="modal-card card">
+      <h3 id="promotionTitle">Choose Promotion Piece</h3>
+      <p class="modal-sub">Your pawn reached the final rank!</p>
+      <div class="promotion-choices" id="promotionChoices"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="modal-card card gameover-card">
+      <div class="gameover-portrait" id="gameOverPortrait"></div>
+      <h2 id="gameOverTitle">Victory!</h2>
+      <p class="gameover-reason" id="gameOverReason"></p>
+      <blockquote class="gameover-quip" id="gameOverQuip"></blockquote>
+      <div class="gameover-xp-box" id="gameOverXpBox"></div>
+      <div class="modal-actions">
+        <button id="btnModalNextDrill" class="btn btn-primary hidden" type="button">➡ Next Drill</button>
+        <button id="btnPlayAgain" class="btn btn-primary" type="button">Play Again</button>
+        <button id="btnSwitchVariant" class="btn btn-secondary" type="button">Close &amp; Inspect Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progression & Tiers Modal -->
+  <div class="modal-backdrop hidden" id="progressionModal" role="dialog" aria-modal="true" aria-labelledby="progModalTitle">
+    <div class="modal-card card modal-wide">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="progModalTitle">Pippin's Skill Evolution &amp; Mastery</h2>
+          <p class="modal-sub">Win games to level up your rating — Pippin evolves both visually and algorithmically!</p>
+        </div>
+        <button id="btnCloseProg" class="btn btn-icon" type="button" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="prog-stats-row" id="progStatsRow"></div>
+
+      <div class="prog-override-row">
+        <label class="control-group" for="difficultyModeSelect">
+          <span class="control-label">Difficulty Mode</span>
+          <select id="difficultyModeSelect" class="select-input">
+            <option value="auto">Adaptive (Follows My Skill)</option>
+            <option value="1">Practice: Tier 1 (Cozy Cub)</option>
+            <option value="2">Practice: Tier 2 (Curious Kit)</option>
+            <option value="3">Practice: Tier 3 (Clever Critter)</option>
+            <option value="4">Practice: Tier 4 (Crafty Tactician)</option>
+            <option value="5">Practice: Tier 5 (Grandmaster Guardian)</option>
+            <option value="6">Practice: Tier 6 (Apex Fluffball)</option>
+          </select>
+        </label>
+        <button id="btnResetProgress" class="btn btn-danger-ghost" type="button">Reset Career Progress</button>
+      </div>
+
+      <h3 class="section-subtitle">Pippin's 6 Evolution Tiers</h3>
+      <div class="tiers-showcase" id="tiersShowcase"></div>
+
+      <h3 class="section-subtitle">Variant Mastery</h3>
+      <div class="variant-mastery-grid" id="variantMasteryGrid"></div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card card modal-wide">
+      <div class="modal-header-row">
+        <h2 id="helpModalTitle">How to Play Whisker &amp; Crown</h2>
+        <button id="btnCloseHelp" class="btn btn-icon" type="button" aria-label="Close help">✕</button>
+      </div>
+      <div class="help-content">
+        <div class="help-block">
+          <h4>Adaptive Animal Rival</h4>
+          <p>You play against <strong>Pippin Paws</strong>, a competitive (but kid-friendly!) red panda. As you win games, your Rating increases and Pippin transforms through <strong>6 visual &amp; algorithmic tiers</strong>—from sleepy pajamas at Depth 1 to a cosmic Grandmaster at Depth 6!</p>
+        </div>
+        <div class="help-block">
+          <h4>Controls</h4>
+          <ul>
+            <li><strong>Click or Drag &amp; Drop</strong> pieces to move. Legal destinations are highlighted when Hints are on.</li>
+            <li><strong>Click any piece badge</strong> in the right-hand Piece Guide to inspect a live 5×5 movement diagram!</li>
+            <li><strong>Endgame Practice (🎓):</strong> Master the 5 classic mates in order (Linear Mate → Queen Mate → Rook Mate → Two Bishops → Bishop &amp; Knight). Each level has 1 Guided stage (automatic next-move arrows) and 3 Solo stages (click Suggest Move anytime for a next-move hint) within the 50-move limit!</li>
+            <li><strong>Boop Pippin's portrait</strong> anytime for a playful quip.</li>
+          </ul>
+        </div>
+        <div class="help-block">
+          <h4>Special Variant Tips</h4>
+          <ul>
+            <li><strong>Peasant's Revolt:</strong> 8 Pawns &amp; King vs. 4 Knights, 1 Pawn &amp; King. Push connected pawns!</li>
+            <li><strong>Capablanca (10×8):</strong> Adds <em>Archbishop</em> (Bishop+Knight) and <em>Chancellor</em> (Rook+Knight). Castling moves King 3 squares!</li>
+            <li><strong>Fairy Menagerie:</strong> Features <em>Amazon</em> (Queen+Knight), <em>Nightrider</em> (sliding Knight), <em>Grasshopper</em> (must hop over 1 hurdle), and <em>Berolina Pawns</em> (move diagonally, capture straight!).</li>
+            <li><strong>Tamerlane Chess (11×10):</strong> Stalemate also wins! Entering your opponent's protruding <em>Citadel</em> with your King secures a Draw. Each pawn promotes to its named piece!</li>
+            <li><strong>Arimaa:</strong> 4 steps per turn! Stronger animals freeze &amp; can push/pull weaker enemies. Avoid leaving any piece alone on the 4 <em>Trap Squares</em> (c3, f3, c6, f6). Reach the far rank with a Rabbit to win!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/state-progression.js"></script>
+  <script defer src="js/pieces-art.js"></script>
+  <script defer src="js/mascot.js"></script>
+  <script defer src="js/variants.js"></script>
+  <script defer src="js/chess-engine.js"></script>
+  <script defer src="js/arimaa-engine.js"></script>
+  <script defer src="js/ai-engine.js"></script>
+  <script defer src="js/endgame-puzzles.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
