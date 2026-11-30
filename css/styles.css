@@ -1288,6 +1288,28 @@ body[data-tier="6"] .variant-chip.active {
   line-height: 1;
 }
 
+/* Next-move reach of the enemy piece that just moved (Hints: On) */
+.enemy-hint-move {
+  position: absolute;
+  inset: 10%;
+  border-radius: 8px;
+  border: 2px dashed rgba(220, 38, 38, 0.7);
+  background: rgba(239, 68, 68, 0.11);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.enemy-hint-capture {
+  position: absolute;
+  inset: 5%;
+  border-radius: 9px;
+  border: 2.5px dashed #dc2626;
+  background: rgba(239, 68, 68, 0.2);
+  box-shadow: inset 0 0 8px rgba(220, 38, 38, 0.25);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .sq.blast-scorch {
   box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0.55), inset 0 0 18px rgba(239, 68, 68, 0.28);
 }

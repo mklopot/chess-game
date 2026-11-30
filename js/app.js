@@ -594,6 +594,24 @@
     const pullTargets = (isArimaa && state.turn === app.humanColor && !app.aiThinking)
       ? CC.ArimaaEngine.getPullTargets(state)
       : [];
+    const enemyNextMap = {};
+    if (hintsOn && !isArimaa && !state.gameOver && state.lastMove &&
+        state.lastMove.color === app.aiColor && state.turn === app.humanColor) {
+      const ex = state.lastMove.toX;
+      const ey = state.lastMove.toY;
+      const movedEnemy = CC.ChessEngine.getPiece(state, ex, ey);
+      if (movedEnemy && movedEnemy.color === app.aiColor) {
+        const eMoves = CC.ChessEngine.generateLegalMoves(state, app.aiColor);
+        for (let i = 0; i < eMoves.length; i++) {
+          const em = eMoves[i];
+          if (em.fromX === ex && em.fromY === ey) {
+            const k = em.toX + ',' + em.toY;
+            if (!enemyNextMap[k]) enemyNextMap[k] = { capture: !!em.capture };
+            else if (em.capture) enemyNextMap[k].capture = true;
+          }
+        }
+      }
+    }
 
     // Identify king in check
     let checkedCoords = null;
@@ -778,6 +796,12 @@
               }
             }
           } else {
+            const enemyReach = enemyNextMap[x + ',' + y];
+            if (enemyReach) {
+              const er = document.createElement('div');
+              er.className = enemyReach.capture ? 'enemy-hint-capture' : 'enemy-hint-move';
+              cell.appendChild(er);
+            }
             const match = selectedMoves.find(function (m) {
               return (m.toX === x && m.toY === y) || (m.castle && m.rookFromX === x && m.toY === y);
             });
