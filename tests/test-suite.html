@@ -417,6 +417,23 @@
         st50 = CE.applyMove(st50, oneMv);
         assert(st50.gameOver && st50.gameOver.winner === 'draw' && /50-move/i.test(st50.gameOver.reason), '50-move limit (100 halfmoves) enforces draw cleanly');
 
+        // Verify 2x vs 3x Threefold repetition tracking
+        let stRep = CC.createEndgameState(CC.getEndgameDrill('linear_mate', 'linear_1_guided'));
+        const shuttleW1 = CE.generateLegalMoves(stRep).find(m => m.fromX === 0 && m.fromY === 7 && m.toX === 1 && m.toY === 7);
+        stRep = CE.applyMove(stRep, shuttleW1);
+        const shuttleB1 = CE.generateLegalMoves(stRep).find(m => m.fromX === 4 && m.fromY === 3 && m.toX === 3 && m.toY === 3);
+        stRep = CE.applyMove(stRep, shuttleB1);
+        const shuttleW2 = CE.generateLegalMoves(stRep).find(m => m.fromX === 1 && m.fromY === 7 && m.toX === 0 && m.toY === 7);
+        stRep = CE.applyMove(stRep, shuttleW2);
+        const shuttleB2 = CE.generateLegalMoves(stRep).find(m => m.fromX === 3 && m.fromY === 3 && m.toX === 4 && m.toY === 3);
+        stRep = CE.applyMove(stRep, shuttleB2);
+        assert(stRep.repCounts[CE.posKey(stRep)] === 2 && !stRep.gameOver, '2x position repeat records count=2 without ending game');
+        stRep = CE.applyMove(stRep, CE.generateLegalMoves(stRep).find(m => m.fromX === 0 && m.fromY === 7 && m.toX === 1 && m.toY === 7));
+        stRep = CE.applyMove(stRep, CE.generateLegalMoves(stRep).find(m => m.fromX === 4 && m.fromY === 3 && m.toX === 3 && m.toY === 3));
+        stRep = CE.applyMove(stRep, CE.generateLegalMoves(stRep).find(m => m.fromX === 1 && m.fromY === 7 && m.toX === 0 && m.toY === 7));
+        stRep = CE.applyMove(stRep, CE.generateLegalMoves(stRep).find(m => m.fromX === 3 && m.fromY === 3 && m.toX === 4 && m.toY === 3));
+        assert(stRep.gameOver && stRep.gameOver.winner === 'draw' && /Threefold repetition/i.test(stRep.gameOver.reason), '3x position repeat triggers Threefold repetition draw');
+
         // Verify K+B+N vs K evaluation steers target King toward matching dark corner (h8) vs wrong light corner (a8)
         const kbnRight = CC.createEndgameState({ white: ['Kf6', 'Be5', 'Nd5'], black: ['Kh8'], turn: 'w' });
         const kbnWrong = CC.createEndgameState({ white: ['Kf6', 'Be5', 'Nd5'], black: ['Ka8'], turn: 'w' });

@@ -1740,9 +1740,17 @@
     return sum;
   }
 
+  function getPositionRepetitionCount(state) {
+    if (!state || !state.repCounts || !CC.ChessEngine || !CC.ChessEngine.posKey) return 0;
+    return state.repCounts[CC.ChessEngine.posKey(state)] || 0;
+  }
+
   function analyzeEndgameSituation(state) {
     if (!state || state.gameOver) return '';
     const CE = CC.ChessEngine;
+    if (getPositionRepetitionCount(state) === 2) {
+      return '🔁 Repetition Warning: Position repeated 2× — repeating once more causes a Threefold Repetition draw!';
+    }
     const probe = CE.cloneState(state);
     probe.turn = 'b';
     const bLegal = CE.generateLegalMoves(probe);
@@ -2053,7 +2061,7 @@
       populateVariantControls();
       renderEndgameBar();
 
-      let title = 'Stalemate / Draw!';
+      let title = 'Draw!';
       let quip = CC.getQuip('endgame_draw', { tier: activeTier(), categoryId: cat.id });
       let mood = 'idle';
       let reason = gameOver.reason;
@@ -2081,11 +2089,22 @@
           mood = 'victory';
           quip = CC.getQuip('endgame_50move', { tier: activeTier(), categoryId: cat.id });
           CC.playSound('lose', app.progress.soundEnabled);
+        } else if (/repetition/i.test(reason)) {
+          title = 'Threefold Repetition!';
+          reason = 'Threefold repetition draw — the same position occurred 3 times. You must deliver checkmate to pass this stage.';
+          mood = 'victory';
+          quip = CC.getQuip('endgame_repetition', { tier: activeTier(), categoryId: cat.id });
+          CC.playSound('lose', app.progress.soundEnabled);
+        } else if (/stalemate/i.test(reason)) {
+          title = 'Stalemate!';
+          reason += ' Tip: always leave the defending King at least one square until checkmate!';
+          quip = CC.getQuip('endgame_stalemate', { tier: activeTier(), categoryId: cat.id });
+          CC.playSound('boop', app.progress.soundEnabled);
+        } else if (/insufficient/i.test(reason)) {
+          title = 'Insufficient Material!';
+          mood = 'victory';
+          CC.playSound('lose', app.progress.soundEnabled);
         } else {
-          if (/stalemate/i.test(reason)) {
-            reason += ' Tip: always leave the defending King at least one square until checkmate!';
-            quip = CC.getQuip('endgame_stalemate', { tier: activeTier(), categoryId: cat.id });
-          }
           CC.playSound('boop', app.progress.soundEnabled);
         }
       }
@@ -2159,6 +2178,15 @@
       quip = CC.getQuip('win_ai', { tier: activeTier() });
       CC.playSound('lose', app.progress.soundEnabled);
     } else {
+      if (/repetition/i.test(gameOver.reason)) {
+        title = 'Threefold Repetition!';
+      } else if (/stalemate/i.test(gameOver.reason)) {
+        title = 'Stalemate!';
+      } else if (/50-move/i.test(gameOver.reason)) {
+        title = '50-Move Rule Draw!';
+      } else if (/insufficient/i.test(gameOver.reason)) {
+        title = 'Insufficient Material!';
+      }
       CC.playSound('boop', app.progress.soundEnabled);
     }
 
@@ -2214,12 +2242,22 @@
 
     // Special Alert bar
     let alertMsg = '';
+    let isRepWarn = false;
     if (state.gameOver) {
       alertMsg = '🏁 ' + state.gameOver.reason;
     } else if (app.illegalNotice) {
       alertMsg = '🚫 ' + app.illegalNotice;
     } else if (v.engine === 'chess') {
-      if (CC.ChessEngine.isInCheck(state, state.turn)) {
+      const inChk = CC.ChessEngine.isInCheck(state, state.turn);
+      const repCount = getPositionRepetitionCount(state);
+      isRepWarn = repCount === 2;
+      if (inChk && isRepWarn) {
+        alertMsg = state.turn === app.humanColor
+          ? '⚠️ Check! • 🔁 Position repeated 2× (1 more = Threefold Repetition draw!)'
+          : '🔥 Pippin is in Check! • 🔁 Position repeated 2× (1 more = Threefold Repetition draw!)';
+      } else if (isRepWarn) {
+        alertMsg = '🔁 Warning: Position repeated 2× — 1 more repeat triggers a Threefold Repetition draw!';
+      } else if (inChk) {
         alertMsg = state.turn === app.humanColor
           ? '⚠️ Check! Protect your royal piece!'
           : '🔥 Pippin is in Check!';
@@ -2232,6 +2270,7 @@
       alertMsg = CC.ArimaaEngine.canEndTurn(state).reason;
     }
 
+    els.specialAlert.classList.toggle('rep-warn', isRepWarn);
     if (alertMsg) {
       els.specialAlert.textContent = alertMsg;
       els.specialAlert.classList.remove('hidden');

@@ -621,6 +621,11 @@
       "Haha, trapped too tight! No legal squares means a stalemate escape for Pippin!",
       "Whew! Always leave my King an escape square until the final checkmate!"
     ],
+    endgame_repetition: [
+      "Threefold repetition! The exact same position occurred three times—my King escapes with a draw!",
+      "Three repeats of the same position! That's a threefold repetition draw for Pippin!",
+      "Wait, we've been in this exact spot three times! Switch up your plan so I can't repeat!"
+    ],
     endgame_50move: [
       "Fifty moves reached! My slippery King outlasted the clock!",
       "Ding-ding—50 moves without pawn moves or captures! Clutch defense by Pippin!"

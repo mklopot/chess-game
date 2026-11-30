@@ -988,6 +988,12 @@ body[data-tier="6"] .variant-chip.active {
   text-align: center;
 }
 
+.special-alert.rep-warn {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
 /* Board Frame & Grid */
 .board-frame {
   padding: 14px;
