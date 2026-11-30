@@ -28,8 +28,12 @@ jobs:
       - name: Verify required static site files exist
         run: |
           test -f index.html
+          test -f favicon.ico
+          test -f favicon.svg
+          test -f site.webmanifest
           test -f css/styles.css
           test -f js/app.js
+          test -f icons/favicon-32x32.png
           test -f tests/test-suite.html
 
       - name: Run headless Chrome test suite
@@ -89,8 +93,8 @@ jobs:
         run: |
           rm -rf dist
           mkdir -p dist
-          cp index.html dist/
-          cp -R css js dist/
+          cp index.html favicon.ico favicon.svg site.webmanifest dist/
+          cp -R css js icons dist/
 
       - name: Sync static assets to S3
         run: |
