@@ -664,9 +664,6 @@
         const inBlastZone = state.lastMove && state.lastMove.exploded && Math.abs(state.lastMove.toX - x) <= 1 && Math.abs(state.lastMove.toY - y) <= 1;
         if (inBlastZone) {
           cls += ' blast-scorch';
-          if (app.blastEffect && app.blastEffect.detonated) {
-            cls += ' explosion-flash';
-          }
         }
         if (checkedCoords && checkedCoords.x === x && checkedCoords.y === y) {
           cls += ' in-check';
