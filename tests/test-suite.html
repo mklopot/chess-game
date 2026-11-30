@@ -224,6 +224,23 @@
         const afterBoom = CE.applyMove(s, boomSafe);
         assert(afterBoom.gameOver && afterBoom.gameOver.winner === 'w', 'Atomic: Exploding enemy King immediately wins');
         assert(afterBoom.lastMove && afterBoom.lastMove.exploded === true, 'Atomic: Captures always flag lastMove.exploded === true');
+        assert(afterBoom.capturedByW.some(p => p.kind === 'R') && afterBoom.capturedByB.some(p => p.kind === 'B'),
+          'Atomic: Both blast-destroyed enemy pieces and self-exploded attacker are tracked');
+
+        // Verify Black capture explosion credits White capturedByW with Black's exploded attacker
+        let sb = CE.createInitialState('atomic');
+        sb.board.fill(null);
+        sb.board[7 * 8 + 4] = { color: 'w', kind: 'K', moved: true };
+        sb.board[0 * 8 + 4] = { color: 'b', kind: 'K', moved: true };
+        sb.board[4 * 8 + 4] = { color: 'w', kind: 'P', moved: true };
+        sb.board[2 * 8 + 3] = { color: 'b', kind: 'N', moved: true }; // d6
+        sb.turn = 'b';
+        CE.recomputeHash(sb);
+        const bCap = CE.generateLegalMoves(sb).find(m => m.fromX === 3 && m.fromY === 2 && m.toX === 4 && m.toY === 4 && m.capture);
+        const afterBCap = CE.applyMove(sb, bCap);
+        assert(afterBCap.capturedByW.some(p => p.color === 'b' && p.kind === 'N') &&
+          afterBCap.capturedByB.some(p => p.color === 'w' && p.kind === 'P'),
+          'Atomic: Self-exploded enemy capturing Knight appears in Your Captures (capturedByW)');
       }
 
       // 9. Chess960 Generator

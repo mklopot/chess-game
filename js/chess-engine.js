@@ -1268,6 +1268,10 @@
     if (undo.capturedPiece) {
       if (moverColor === 'w') next.capturedByW.push(undo.capturedPiece);
       else next.capturedByB.push(undo.capturedPiece);
+      if (next.variantId === 'atomic' && mover) {
+        if (moverColor === 'w') next.capturedByB.push(mover);
+        else next.capturedByW.push(mover);
+      }
     }
     if (undo.explodedPieces && undo.explodedPieces.length > 0) {
       for (let i = 0; i < undo.explodedPieces.length; i++) {
