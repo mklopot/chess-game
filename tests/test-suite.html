@@ -312,16 +312,28 @@
 
       // 11. Progression & Tier Evolution + AI async smoke test across variants
       {
+        // Verify 11 difficulty levels, slow auto-progression, and manual difficulty override
+        assert(CC.TIERS.length === 11, `11 difficulty levels defined (got ${CC.TIERS.length})`);
         const prog = CC.loadProgress();
         Object.assign(prog, { wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0, rating: 800, adaptiveTier: 1, highestTier: 1, masteredVariants: {}, difficultyMode: 'auto' });
-        for (let i = 0; i < 12; i++) {
+        CC.recordGameOutcome(prog, 'win', 'classic');
+        assert(prog.adaptiveTier === 1, '1 win does not immediately jump Pippin past Level 1 (got Level ' + prog.adaptiveTier + ')');
+        CC.recordGameOutcome(prog, 'win', 'classic');
+        assert(prog.adaptiveTier === 1, '2 wins still keeps Pippin at Level 1 (got Level ' + prog.adaptiveTier + ')');
+        CC.recordGameOutcome(prog, 'win', 'classic');
+        assert(prog.adaptiveTier === 2, '3 wins gently evolves Pippin to Level 2 (got Level ' + prog.adaptiveTier + ')');
+        for (let i = 0; i < 65; i++) {
           CC.recordGameOutcome(prog, 'win', 'classic');
         }
-        assert(prog.adaptiveTier === 6, '12 wins evolves Pippin to Tier 6 (got Tier ' + prog.adaptiveTier + ')');
-        assert(CC.renderMascotSvg(1, 'idle') !== CC.renderMascotSvg(6, 'idle'), 'Tier 1 and Tier 6 mascot SVGs differ visually');
+        assert(prog.adaptiveTier === 11, 'Sustained wins evolve Pippin up to Level 11 (got Level ' + prog.adaptiveTier + ')');
+        prog.difficultyMode = '4';
+        assert(CC.getActiveTierNumber(prog) === 4, 'Manual difficulty override selects Level 4');
+        prog.difficultyMode = '11';
+        assert(CC.getActiveTierNumber(prog) === 11, 'Manual difficulty override selects Level 11');
+        assert(CC.renderMascotSvg(1, 'idle') !== CC.renderMascotSvg(11, 'idle'), 'Level 1 and Level 11 mascot SVGs differ visually');
 
-        // Run AI move generation on variants at Tier 3 & Tier 5
-        const t3 = CC.getTierConfig(3);
+        // Run AI move generation on variants at Level 5 (Depth 3) & Level 9 (Depth 5)
+        const t3 = CC.getTierConfig(5);
         const variantsToTest = ['classic', 'peasants', 'capablanca', 'fairy_menagerie', 'tamerlane', 'koth', 'atomic', 'chess960'];
         for (const vid of variantsToTest) {
           const st = CC.ChessEngine.createInitialState(vid);
@@ -332,9 +344,9 @@
         const arimaaAi = await CC.AIEngine.chooseArimaaTurnAsync(arimaaSt, t3, () => false);
         assert(arimaaAi && arimaaAi.actions && arimaaAi.actions.length >= 1, 'AI generates valid multi-step Arimaa turn');
 
-        // Verify Tier 5 runs deeper than Tier 1
+        // Verify Level 9 (Grandmaster Guardian, Depth 5) runs deeper than Level 1
         const t1 = CC.getTierConfig(1);
-        const t5 = CC.getTierConfig(5);
+        const t5 = CC.getTierConfig(9);
         const classicSt = CE.createInitialState('classic');
         const r1 = await CC.AIEngine.chooseChessMoveAsync(classicSt, t1, () => false);
         const r5 = await CC.AIEngine.chooseChessMoveAsync(classicSt, t5, () => false);

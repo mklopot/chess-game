@@ -3,8 +3,16 @@
 
   const CC = (global.ChessCritter = global.ChessCritter || {});
 
+  function resolveVisualTier(tier) {
+    if (CC.getTierConfig && CC.TIERS && tier >= 1 && tier <= CC.TIERS.length) {
+      const cfg = CC.getTierConfig(tier);
+      if (cfg && cfg.visualTier) return Math.max(1, Math.min(6, cfg.visualTier));
+    }
+    return Math.max(1, Math.min(6, tier || 1));
+  }
+
   function renderMascotSvg(tier, mood) {
-    const t = Math.max(1, Math.min(6, tier || 1));
+    const t = resolveVisualTier(tier);
     const m = mood || 'idle';
 
     // Aura & Tier Backdrop Decor
@@ -656,7 +664,7 @@
 
   function getQuip(event, ctx) {
     const c = ctx || {};
-    const tier = c.tier || 1;
+    const tier = resolveVisualTier(c.tier || 1);
 
     if (event === 'start') {
       if (c.variantId && QUIPS.start_variant[c.variantId] && Math.random() < 0.65) {

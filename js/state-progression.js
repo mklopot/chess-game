@@ -8,6 +8,8 @@
   const TIERS = [
     {
       tier: 1,
+      visualTier: 1,
+      engineTier: 1,
       name: 'Cozy Cub',
       title: 'Pippin the Nap-Taker',
       icon: '🌱',
@@ -16,37 +18,79 @@
       depthLabel: 'Depth 1 • Casual',
       searchDepth: 1,
       quiescenceDepth: 0,
-      noiseCp: 135,
-      blunderChance: 0.28,
-      timeBudgetMs: 120,
-      arimaaBeam: 10,
+      noiseCp: 145,
+      blunderChance: 0.30,
+      timeBudgetMs: 110,
+      arimaaBeam: 9,
       arimaaPlies: 1,
       moodDefault: 'Sleepy & Cheeky'
     },
     {
       tier: 2,
+      visualTier: 1,
+      engineTier: 1.5,
+      name: 'Sleepy Sprout',
+      title: 'Pippin the Yawning Cub',
+      icon: '🌿',
+      minWins: 3,
+      minRating: 850,
+      depthLabel: 'Depth 1+Q • Gentle',
+      searchDepth: 1,
+      quiescenceDepth: 1,
+      noiseCp: 95,
+      blunderChance: 0.21,
+      timeBudgetMs: 160,
+      arimaaBeam: 11,
+      arimaaPlies: 1,
+      moodDefault: 'Mellow & Playful'
+    },
+    {
+      tier: 3,
+      visualTier: 2,
+      engineTier: 2,
       name: 'Curious Kit',
       title: 'Pippin the Paw-Scout',
       icon: '🔍',
-      minWins: 1,
-      minRating: 880,
+      minWins: 6,
+      minRating: 910,
       depthLabel: 'Depth 2 • Playful',
       searchDepth: 2,
       quiescenceDepth: 1,
       noiseCp: 58,
       blunderChance: 0.14,
       timeBudgetMs: 220,
-      arimaaBeam: 14,
+      arimaaBeam: 13,
       arimaaPlies: 1,
       moodDefault: 'Curious & Snarky'
     },
     {
-      tier: 3,
+      tier: 4,
+      visualTier: 2,
+      engineTier: 2.5,
+      name: 'Nimble Whiskers',
+      title: 'Pippin the Quick-Paws',
+      icon: '🐾',
+      minWins: 10,
+      minRating: 980,
+      depthLabel: 'Depth 2+Q • Steady',
+      searchDepth: 2,
+      quiescenceDepth: 2,
+      noiseCp: 32,
+      blunderChance: 0.07,
+      timeBudgetMs: 360,
+      arimaaBeam: 16,
+      arimaaPlies: 2,
+      moodDefault: 'Alert & Cheeky'
+    },
+    {
+      tier: 5,
+      visualTier: 3,
+      engineTier: 3,
       name: 'Clever Critter',
       title: 'Pippin the Snack Strategist',
       icon: '👓',
-      minWins: 3,
-      minRating: 1030,
+      minWins: 15,
+      minRating: 1060,
       depthLabel: 'Depth 3+Q • Sharp',
       searchDepth: 3,
       quiescenceDepth: 3,
@@ -58,12 +102,33 @@
       moodDefault: 'Smug & Focused'
     },
     {
-      tier: 4,
+      tier: 6,
+      visualTier: 3,
+      engineTier: 3.5,
+      name: 'Shrewd Scout',
+      title: 'Pippin the Trap-Setter',
+      icon: '🦊',
+      minWins: 21,
+      minRating: 1150,
+      depthLabel: 'Depth 3+TT • Keen',
+      searchDepth: 3,
+      quiescenceDepth: 4,
+      noiseCp: 8,
+      blunderChance: 0,
+      timeBudgetMs: 750,
+      arimaaBeam: 20,
+      arimaaPlies: 2,
+      moodDefault: 'Wily & Sharp'
+    },
+    {
+      tier: 7,
+      visualTier: 4,
+      engineTier: 4,
       name: 'Crafty Tactician',
       title: 'Captain Pippin Paws',
       icon: '🧭',
-      minWins: 5,
-      minRating: 1200,
+      minWins: 28,
+      minRating: 1250,
       depthLabel: 'Depth 4+Q • Tactical',
       searchDepth: 4,
       quiescenceDepth: 4,
@@ -75,12 +140,33 @@
       moodDefault: 'Dapper & Calculating'
     },
     {
-      tier: 5,
+      tier: 8,
+      visualTier: 4,
+      engineTier: 4.5,
+      name: 'Iron Strategist',
+      title: 'Commander Pippin Paws',
+      icon: '🛡️',
+      minWins: 36,
+      minRating: 1360,
+      depthLabel: 'Depth 4+TT • Formidable',
+      searchDepth: 4,
+      quiescenceDepth: 5,
+      noiseCp: 2,
+      blunderChance: 0,
+      timeBudgetMs: 1250,
+      arimaaBeam: 26,
+      arimaaPlies: 3,
+      moodDefault: 'Poised & Relentless'
+    },
+    {
+      tier: 9,
+      visualTier: 5,
+      engineTier: 5,
       name: 'Grandmaster Guardian',
       title: 'Grandmaster Pippin',
       icon: '👑',
-      minWins: 8,
-      minRating: 1400,
+      minWins: 45,
+      minRating: 1480,
       depthLabel: 'Depth 5+TT • Master',
       searchDepth: 5,
       quiescenceDepth: 6,
@@ -92,12 +178,33 @@
       moodDefault: 'Fierce & Regal'
     },
     {
-      tier: 6,
+      tier: 10,
+      visualTier: 5,
+      engineTier: 5.5,
+      name: 'Royal Prodigy',
+      title: 'Archduke Pippin Paws',
+      icon: '🌟',
+      minWins: 55,
+      minRating: 1610,
+      depthLabel: 'Depth 5+Q • Grandmaster',
+      searchDepth: 5,
+      quiescenceDepth: 7,
+      noiseCp: 0,
+      blunderChance: 0,
+      timeBudgetMs: 1750,
+      arimaaBeam: 33,
+      arimaaPlies: 3,
+      moodDefault: 'Regal & Unyielding'
+    },
+    {
+      tier: 11,
+      visualTier: 6,
+      engineTier: 6,
       name: 'Apex Fluffball',
       title: 'Cosmic Master Pippin',
       icon: '✨',
-      minWins: 12,
-      minRating: 1640,
+      minWins: 66,
+      minRating: 1750,
       depthLabel: 'Depth 6+TT • Mythic',
       searchDepth: 6,
       quiescenceDepth: 7,
@@ -153,22 +260,22 @@
     let computed = 1;
     for (let i = 0; i < TIERS.length; i++) {
       const t = TIERS[i];
-      if (prog.wins >= t.minWins || prog.rating >= t.minRating && t.tier > 1) {
-        // Require BOTH reasonable rating or win milestone; wins drive progression cleanly
-        if (prog.wins >= t.minWins && prog.rating >= t.minRating - 40) {
-          computed = t.tier;
-        } else if (prog.rating >= t.minRating + 60) {
-          computed = t.tier;
-        }
+      // Require BOTH win milestone and rating floor so Pippin never jumps ahead from a single streak
+      if (prog.wins >= t.minWins && prog.rating >= t.minRating) {
+        computed = t.tier;
       }
     }
-    // Gentle hysteresis on downgrade: only step down if rating fell 60 pts below current tier floor
-    const current = prog.adaptiveTier || 1;
+    // Cap progression to at most +1 tier per game and add gentle downgrade hysteresis
+    const current = Math.max(1, Math.min(TIERS.length, prog.adaptiveTier || 1));
+    if (computed > current + 1) {
+      return current + 1;
+    }
     if (computed < current) {
       const curCfg = TIERS[current - 1];
-      if (prog.rating >= curCfg.minRating - 55) {
+      if (prog.rating >= curCfg.minRating - 50) {
         return current;
       }
+      return Math.max(1, current - 1);
     }
     return computed;
   }
@@ -176,9 +283,9 @@
   function getActiveTierNumber(prog) {
     if (prog.difficultyMode && prog.difficultyMode !== 'auto') {
       const forced = parseInt(prog.difficultyMode, 10);
-      if (forced >= 1 && forced <= 6) return forced;
+      if (forced >= 1 && forced <= TIERS.length) return forced;
     }
-    return prog.adaptiveTier || 1;
+    return Math.max(1, Math.min(TIERS.length, prog.adaptiveTier || 1));
   }
 
   function getTierConfig(tierNum) {
@@ -188,49 +295,58 @@
   function getNextTierProgress(prog) {
     const activeTier = getActiveTierNumber(prog);
     if (activeTier >= TIERS.length) {
-      return { percent: 100, label: 'Max Tier Reached!' };
+      return { percent: 100, label: 'Max Level Reached!' };
     }
     const cur = TIERS[activeTier - 1];
     const nxt = TIERS[activeTier];
     const winsNeeded = Math.max(0, nxt.minWins - prog.wins);
+    const ratingNeeded = Math.max(0, nxt.minRating - prog.rating);
     const span = Math.max(1, nxt.minWins - cur.minWins);
     const done = Math.max(0, prog.wins - cur.minWins);
     const pct = Math.max(8, Math.min(98, Math.round((done / span) * 100)));
+    let label;
+    if (winsNeeded > 0) {
+      label = winsNeeded === 1
+        ? `1 win to Lv ${nxt.tier}`
+        : `${winsNeeded} wins to Lv ${nxt.tier}`;
+    } else if (ratingNeeded > 0) {
+      label = `${ratingNeeded} rating to Lv ${nxt.tier}`;
+    } else {
+      label = `Ready for Lv ${nxt.tier}!`;
+    }
     return {
       percent: pct,
-      label: winsNeeded <= 1
-        ? `1 win to Tier ${nxt.tier}`
-        : `${winsNeeded} wins to Tier ${nxt.tier}`
+      label: label
     };
   }
 
   function recordGameOutcome(prog, outcome, variantId) {
-    const prevTier = prog.adaptiveTier || 1;
+    const prevTier = Math.max(1, Math.min(TIERS.length, prog.adaptiveTier || 1));
     const tierPlayed = getActiveTierNumber(prog);
-    const tierExpectedBonus = (tierPlayed - prevTier) * 12;
+    const tierDiff = Math.max(-3, Math.min(4, tierPlayed - prevTier));
     let delta = 0;
 
     if (outcome === 'win') {
       prog.wins += 1;
       prog.streak += 1;
       if (prog.streak > prog.bestStreak) prog.bestStreak = prog.streak;
-      const newVariantBonus = !prog.masteredVariants[variantId] ? 25 : 0;
+      const newVariantBonus = !prog.masteredVariants[variantId] ? 6 : 0;
       prog.masteredVariants[variantId] = (prog.masteredVariants[variantId] || 0) + 1;
-      delta = Math.max(25, 72 + Math.min(40, prog.streak * 10) + tierExpectedBonus + newVariantBonus);
+      delta = Math.max(12, Math.min(34, 20 + Math.min(8, prog.streak * 2) + tierDiff * 3 + newVariantBonus));
       prog.rating = Math.min(2400, prog.rating + delta);
     } else if (outcome === 'loss') {
       prog.losses += 1;
       prog.streak = 0;
-      delta = -Math.max(10, Math.min(35, 22 - Math.max(0, tierExpectedBonus)));
+      delta = -Math.max(8, Math.min(24, 16 - Math.max(0, tierDiff * 2)));
       prog.rating = Math.max(650, prog.rating + delta);
     } else {
       prog.draws += 1;
-      delta = 10;
+      delta = 4;
       prog.rating = Math.min(2400, prog.rating + delta);
     }
 
     prog.adaptiveTier = computeAdaptiveTier(prog);
-    if (prog.adaptiveTier > prog.highestTier) {
+    if (prog.adaptiveTier > (prog.highestTier || 1)) {
       prog.highestTier = prog.adaptiveTier;
     }
     saveProgress(prog);

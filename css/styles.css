@@ -755,6 +755,31 @@ body[data-tier="6"] .variant-chip.active {
   font-size: 0.72rem;
 }
 
+.difficulty-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-soft);
+}
+
+.difficulty-picker-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.select-compact {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+
 /* Speech Bubble */
 .speech-bubble {
   margin-top: 10px;
@@ -1901,6 +1926,20 @@ body[data-tier="6"] .variant-chip.active {
   display: flex;
   align-items: center;
   gap: 10px;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  color: inherit;
+}
+
+.tier-card.clickable {
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.tier-card.clickable:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
 }
 
 .tier-card.active {

@@ -126,6 +126,7 @@
     els.btnCloseProg = document.getElementById('btnCloseProg');
     els.progStatsRow = document.getElementById('progStatsRow');
     els.difficultyModeSelect = document.getElementById('difficultyModeSelect');
+    els.quickDifficultySelect = document.getElementById('quickDifficultySelect');
     els.btnResetProgress = document.getElementById('btnResetProgress');
     els.tiersShowcase = document.getElementById('tiersShowcase');
     els.variantMasteryGrid = document.getElementById('variantMasteryGrid');
@@ -160,14 +161,46 @@
     el.classList.add(cls);
   }
 
+  function populateDifficultyControls() {
+    const modeVal = (app.progress && app.progress.difficultyMode) || 'auto';
+    [els.quickDifficultySelect, els.difficultyModeSelect].forEach(function (sel) {
+      if (!sel) return;
+      sel.innerHTML = '';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = 'auto';
+      autoOpt.textContent = 'Auto (Adaptive)';
+      sel.appendChild(autoOpt);
+
+      CC.TIERS.forEach(function (t) {
+        const opt = document.createElement('option');
+        opt.value = String(t.tier);
+        const depthTag = (t.depthLabel || '').split(' • ')[0];
+        opt.textContent = `Lv ${t.tier}: ${t.name}${depthTag ? ' (' + depthTag + ')' : ''}`;
+        sel.appendChild(opt);
+      });
+      sel.value = modeVal;
+    });
+  }
+
+  function setDifficultyMode(modeVal) {
+    app.progress.difficultyMode = modeVal || 'auto';
+    CC.saveProgress(app.progress);
+    populateDifficultyControls();
+    renderMascot();
+    if (!els.progressionModal.classList.contains('hidden')) {
+      openProgressionModal();
+    }
+  }
+
   function renderMascot() {
     const tier = activeTier();
     const cfg = activeTierCfg();
+    const vTier = cfg.visualTier || Math.min(6, tier);
     const mood = app.aiThinking ? 'thinking' : app.currentMood;
     const key = tier + ':' + mood;
 
-    els.body.setAttribute('data-tier', String(tier));
-    els.tierBadge.textContent = `Tier ${tier} / 6`;
+    els.body.setAttribute('data-tier', String(vTier));
+    els.tierBadge.textContent = `Level ${tier} / ${CC.TIERS.length}`;
     els.mascotName.textContent = 'Pippin Paws';
     els.mascotTitle.textContent = cfg.title;
     els.aiSpecBadge.textContent = cfg.depthLabel;
@@ -189,10 +222,10 @@
     };
     els.mascotMoodTag.textContent = moodLabels[mood] || cfg.moodDefault;
 
-    // Paw Gauge (6 pips)
+    // Paw Gauge (6 visual pips scaled cleanly across levels)
     let pawsHtml = '';
     for (let i = 1; i <= 6; i++) {
-      pawsHtml += `<span class="paw-pip ${i <= tier ? 'lit' : ''}">🐾</span>`;
+      pawsHtml += `<span class="paw-pip ${i <= vTier ? 'lit' : ''}">🐾</span>`;
     }
     els.pawGauge.innerHTML = pawsHtml;
 
@@ -201,10 +234,13 @@
     els.playerStatsSummary.textContent = `${app.progress.wins}W • ${app.progress.losses}L • ${app.progress.draws}D`;
     els.nextTierHint.textContent = app.progress.difficultyMode === 'auto'
       ? nextInfo.label
-      : 'Practice Override Active';
+      : 'Manual Level Selected';
 
     els.headerRankIcon.textContent = cfg.icon;
-    els.headerRankText.textContent = `Tier ${tier} • ${app.progress.rating}`;
+    els.headerRankText.textContent = `Lv ${tier} • ${app.progress.rating}`;
+    if (els.quickDifficultySelect) {
+      els.quickDifficultySelect.value = app.progress.difficultyMode || 'auto';
+    }
   }
 
   function getActiveEndgameCat() {
@@ -2224,9 +2260,9 @@
     const signStr = evo.ratingDelta >= 0 ? `+${evo.ratingDelta}` : `${evo.ratingDelta}`;
     let xpText = `Rating: ${app.progress.rating} (${signStr}) • Streak: ${app.progress.streak}`;
     if (evo.leveledUp) {
-      xpText = `🎉 LEVEL UP! Pippin evolved to Tier ${evo.newTier}: ${tierCfg.name}! (${signStr} Rating)`;
+      xpText = `🎉 LEVEL UP! Pippin evolved to Level ${evo.newTier}: ${tierCfg.name}! (${signStr} Rating)`;
     } else if (evo.leveledDown) {
-      xpText = `Rating ${app.progress.rating} (${signStr}) — Pippin relaxed to Tier ${evo.newTier} to keep it fun!`;
+      xpText = `Rating ${app.progress.rating} (${signStr}) — Pippin relaxed to Level ${evo.newTier} to keep it fun!`;
     }
     els.gameOverXpBox.classList.remove('plain');
     els.gameOverXpBox.textContent = xpText;
@@ -2489,16 +2525,23 @@
     els.tiersShowcase.innerHTML = CC.TIERS.map(function (t) {
       const unlocked = p.highestTier >= t.tier || p.difficultyMode === String(t.tier);
       return `
-        <div class="tier-card ${curTier === t.tier ? 'active' : ''} ${unlocked ? '' : 'locked'}">
+        <button type="button" class="tier-card clickable ${curTier === t.tier ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-tier-select="${t.tier}" title="Click to set difficulty to Level ${t.tier}: ${t.name}">
           <div class="tier-card-svg">${CC.renderMascotSvg(t.tier, 'idle')}</div>
           <div class="tier-card-meta">
-            <h4>${t.icon} Tier ${t.tier}: ${t.name}</h4>
+            <h4>${t.icon} Lv ${t.tier}: ${t.name}</h4>
             <p>${t.depthLabel}</p>
-            <p>${t.minWins === 0 ? 'Starting Rank' : `Unlock: ${t.minWins} wins`}</p>
+            <p>${t.minWins === 0 ? 'Starting Level' : `Auto unlock: ${t.minWins} wins`}</p>
           </div>
-        </div>
+        </button>
       `;
     }).join('');
+
+    const tierCards = els.tiersShowcase.querySelectorAll('.tier-card[data-tier-select]');
+    for (let i = 0; i < tierCards.length; i++) {
+      tierCards[i].addEventListener('click', function () {
+        setDifficultyMode(this.dataset.tierSelect);
+      });
+    }
 
     els.variantMasteryGrid.innerHTML = CC.VARIANTS.map(function (v) {
       const wins = (p.masteredVariants && p.masteredVariants[v.id]) || 0;
@@ -2624,11 +2667,14 @@
       els.progressionModal.classList.add('hidden');
     });
 
+    if (els.quickDifficultySelect) {
+      els.quickDifficultySelect.addEventListener('change', function (e) {
+        setDifficultyMode(e.target.value);
+      });
+    }
+
     els.difficultyModeSelect.addEventListener('change', function (e) {
-      app.progress.difficultyMode = e.target.value;
-      CC.saveProgress(app.progress);
-      renderMascot();
-      openProgressionModal();
+      setDifficultyMode(e.target.value);
     });
 
     els.btnResetProgress.addEventListener('click', function () {
@@ -2642,6 +2688,7 @@
       app.progress = fresh;
       CC.saveProgress(app.progress);
       populateVariantControls();
+      populateDifficultyControls();
       renderMascot();
       openProgressionModal();
     });
@@ -2672,6 +2719,7 @@
     els.btnHints.textContent = app.progress.hintsEnabled ? '💡 Hints: On' : '💡 Hints: Off';
 
     populateVariantControls();
+    populateDifficultyControls();
     bindEvents();
     try {
       const params = new URLSearchParams(global.location.search);

@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <script>if (location.protocol !== 'file:') { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'site.webmanifest'; document.head.appendChild(m); }</script>
-  <link rel="stylesheet" href="css/styles.css?v=2">
+  <link rel="stylesheet" href="css/styles.css?v=4">
 </head>
 <body data-tier="1">
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -41,9 +41,9 @@
         </select>
       </label>
 
-      <button id="btnProgression" class="btn btn-pill" type="button" title="View Skill Progression &amp; Difficulty Tiers">
+      <button id="btnProgression" class="btn btn-pill" type="button" title="View Skill Progression &amp; Difficulty Levels">
         <span id="headerRankIcon">🌱</span>
-        <span id="headerRankText">Tier 1 • 800</span>
+        <span id="headerRankText">Lv 1 • 800</span>
       </button>
 
       <button id="btnEndgameMode" class="btn btn-pill" type="button" title="Switch between Free Play Variants and Endgame Practice Drills">
@@ -64,7 +64,7 @@
       <section class="card mascot-card" aria-label="Opponent Pippin Paws">
         <div class="mascot-header">
           <div class="mascot-identity">
-            <span class="tier-pill" id="tierBadge">Tier 1 / 6</span>
+            <span class="tier-pill" id="tierBadge">Level 1 / 11</span>
             <h2 id="mascotName">Pippin Paws</h2>
             <p class="mascot-title" id="mascotTitle">Pippin the Nap-Taker</p>
           </div>
@@ -89,8 +89,12 @@
           </div>
           <div class="meter-subrow">
             <span id="playerStatsSummary">0W • 0L • 0D</span>
-            <span id="nextTierHint">1 win to Tier 2</span>
+            <span id="nextTierHint">3 wins to Lv 2</span>
           </div>
+          <label class="difficulty-picker-row" for="quickDifficultySelect">
+            <span class="difficulty-picker-label">Difficulty</span>
+            <select id="quickDifficultySelect" class="select-input select-compact" aria-label="Select opponent difficulty level"></select>
+          </label>
         </div>
 
         <div class="speech-bubble" id="speechBubble" role="status" aria-live="polite">
@@ -260,19 +264,13 @@
         <label class="control-group" for="difficultyModeSelect">
           <span class="control-label">Difficulty Mode</span>
           <select id="difficultyModeSelect" class="select-input">
-            <option value="auto">Adaptive (Follows My Skill)</option>
-            <option value="1">Practice: Tier 1 (Cozy Cub)</option>
-            <option value="2">Practice: Tier 2 (Curious Kit)</option>
-            <option value="3">Practice: Tier 3 (Clever Critter)</option>
-            <option value="4">Practice: Tier 4 (Crafty Tactician)</option>
-            <option value="5">Practice: Tier 5 (Grandmaster Guardian)</option>
-            <option value="6">Practice: Tier 6 (Apex Fluffball)</option>
+            <option value="auto">Auto (Adaptive)</option>
           </select>
         </label>
         <button id="btnResetProgress" class="btn btn-danger-ghost" type="button">Reset Career Progress</button>
       </div>
 
-      <h3 class="section-subtitle">Pippin's 6 Evolution Tiers</h3>
+      <h3 class="section-subtitle">Pippin's 11 Difficulty Levels (Click Any Level to Select)</h3>
       <div class="tiers-showcase" id="tiersShowcase"></div>
 
       <h3 class="section-subtitle">Variant Mastery</h3>
@@ -290,7 +288,7 @@
       <div class="help-content">
         <div class="help-block">
           <h4>Adaptive Animal Rival</h4>
-          <p>You play against <strong>Pippin Paws</strong>, a competitive (but kid-friendly!) red panda. As you win games, your Rating increases and Pippin transforms through <strong>6 visual &amp; algorithmic tiers</strong>—from sleepy pajamas at Depth 1 to a cosmic Grandmaster at Depth 6!</p>
+          <p>You play against <strong>Pippin Paws</strong>, a competitive (but kid-friendly!) red panda. In <strong>Auto</strong> mode, Pippin gradually scales across <strong>11 difficulty levels</strong> as you earn wins and rating—or pick any level manually anytime using the <strong>Difficulty</strong> selector!</p>
         </div>
         <div class="help-block">
           <h4>Controls</h4>
@@ -315,14 +313,14 @@
     </div>
   </div>
 
-  <script defer src="js/state-progression.js"></script>
+  <script defer src="js/state-progression.js?v=4"></script>
   <script defer src="js/pieces-art.js"></script>
-  <script defer src="js/mascot.js"></script>
+  <script defer src="js/mascot.js?v=4"></script>
   <script defer src="js/variants.js"></script>
   <script defer src="js/chess-engine.js?v=3"></script>
   <script defer src="js/arimaa-engine.js"></script>
-  <script defer src="js/ai-engine.js"></script>
+  <script defer src="js/ai-engine.js?v=4"></script>
   <script defer src="js/endgame-puzzles.js"></script>
-  <script defer src="js/app.js?v=2"></script>
+  <script defer src="js/app.js?v=4"></script>
 </body>
 </html>

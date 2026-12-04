@@ -715,10 +715,17 @@
     return bestScore;
   }
 
+  function getEngineTier(tierCfg) {
+    if (!tierCfg) return 1;
+    if (typeof tierCfg.engineTier === 'number') return tierCfg.engineTier;
+    return tierCfg.tier || 1;
+  }
+
   function pickTierChessMove(rootResults, tierCfg) {
     if (!rootResults || rootResults.length === 0) return null;
+    const eTier = getEngineTier(tierCfg);
 
-    if (tierCfg.tier >= 4) {
+    if (eTier >= 4) {
       // Strictly choose from exact-window winners; never pick fail-low moves
       const sorted = rootResults.slice().sort(function (a, b) {
         if (a.exact !== b.exact) return a.exact ? -1 : 1;
@@ -739,7 +746,7 @@
       return { move: chosen.move, score: chosen.score };
     }
 
-    // Tier 1-3 calibrated noise & optional casual slips
+    // Calibrated noise & optional casual slips for lower tiers
     const noisy = rootResults.map(function (r) {
       const jitter = tierCfg.noiseCp > 0 ? (Math.random() * 2 - 1) * tierCfg.noiseCp : 0;
       return {
@@ -750,12 +757,12 @@
     });
     noisy.sort(function (a, b) { return b.noisyScore - a.noisyScore; });
 
-    if (tierCfg.tier >= 2 && noisy[0].trueScore > MATE_SCORE - 50) {
+    if (eTier >= 2 && noisy[0].trueScore > MATE_SCORE - 50) {
       return { move: noisy[0].move, score: noisy[0].trueScore };
     }
 
     if (tierCfg.blunderChance > 0 && noisy.length > 1 && Math.random() < tierCfg.blunderChance) {
-      const poolMax = Math.min(noisy.length, tierCfg.tier === 1 ? 4 : 3);
+      const poolMax = Math.min(noisy.length, eTier <= 1.5 ? 4 : 3);
       const pickIdx = Math.floor(Math.random() * poolMax);
       return { move: noisy[pickIdx].move, score: noisy[pickIdx].trueScore };
     }
@@ -770,6 +777,7 @@
       return { move: legal[0], score: evaluateChessState(state, state.turn), depthReached: 1 };
     }
 
+    const eTier = getEngineTier(tierCfg);
     let pieceCount = 0;
     for (let i = 0; i < state.board.length; i++) {
       if (state.board[i]) pieceCount++;
@@ -777,7 +785,7 @@
     let maxDepth = state.variantId === 'tamerlane'
       ? Math.min(tierCfg.searchDepth, 4)
       : tierCfg.searchDepth;
-    if (tierCfg.tier >= 5 && state.variantId === 'classic') {
+    if (eTier >= 5 && state.variantId === 'classic') {
       if (pieceCount <= 4) maxDepth += 2;
       else if (pieceCount <= 6) maxDepth += 1;
     }
@@ -791,10 +799,10 @@
       deadline: deadline,
       aborted: false,
       qDepth: tierCfg.quiescenceDepth,
-      useTT: tierCfg.tier >= 3,
-      usePVS: tierCfg.tier >= 3,
-      useLMR: tierCfg.tier >= 5,
-      checkExtensions: tierCfg.tier >= 4,
+      useTT: eTier >= 3,
+      usePVS: eTier >= 3,
+      useLMR: eTier >= 5,
+      checkExtensions: eTier >= 4,
       killers: Array.from({ length: 32 }, function () { return [0, 0]; }),
       history: new Int32Array(65536),
       pathH1: new Int32Array(32),
@@ -829,7 +837,7 @@
       ctx.aborted = false;
       const iterResults = [];
       let bestScore = -Infinity;
-      const useRootPVS = depth >= 2 && tierCfg.tier >= 3;
+      const useRootPVS = depth >= 2 && eTier >= 3;
 
       for (let i = 0; i < moves.length; i++) {
         const m = moves[i];
@@ -960,6 +968,7 @@
     const plies = Math.max(0, (tierCfg.arimaaPlies || 1) - 1);
     const ctx = { nodes: 0 };
 
+    const eTier = getEngineTier(tierCfg);
     const scored = [];
     let alpha = -Infinity;
     for (let i = 0; i < candidates.length; i++) {
@@ -968,7 +977,7 @@
       if (plies <= 0) {
         val = c.score;
       } else {
-        val = arimaaAlphaBeta(c.endState, plies, tierCfg.tier >= 4 ? alpha : -Infinity, Infinity, Math.max(8, beam - 6), 10, perspective, deadline, ctx);
+        val = arimaaAlphaBeta(c.endState, plies, eTier >= 4 ? alpha : -Infinity, Infinity, Math.max(8, beam - 6), 10, perspective, deadline, ctx);
         if (val > alpha) alpha = val;
       }
       const jitter = tierCfg.noiseCp > 0 ? (Math.random() * 2 - 1) * tierCfg.noiseCp : 0;
@@ -986,7 +995,7 @@
     scored.sort(function (a, b) { return b.noisyScore - a.noisyScore; });
 
     if (tierCfg.blunderChance > 0 && scored.length > 1 && Math.random() < tierCfg.blunderChance) {
-      const pool = Math.min(scored.length, tierCfg.tier === 1 ? 5 : 3);
+      const pool = Math.min(scored.length, eTier <= 1.5 ? 5 : 3);
       const pick = scored[Math.floor(Math.random() * pool)];
       return { actions: pick.actions, score: pick.trueScore };
     }
